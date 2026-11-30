@@ -1,0 +1,131 @@
+# The whole game world. The engine reads everything from here.
+# No starter kit was provided: this follows the schema in the candidate brief's
+# excerpt and adds `value`, `use`, `features`, `on_enter` and `rules`.
+title: The Beacon of Gullhaven
+intro: >
+  A storm is rolling in and the old lighthouse is dark. Somewhere above you waits
+  the lantern room. Light the beacon before the fishing boats lose their way.
+examples: ["look around", "take the oil lamp and go up", "what am I carrying?"]
+
+rules:
+  max_health: 10
+  max_inventory: 5
+
+start:
+  room: cellar
+  health: 10
+  coins: 5
+  inventory: []
+
+rooms:
+  cellar:
+    name: Damp Cellar
+    description: Barrels line the walls. Stairs lead up.
+    exits: { up: kitchen }
+    items: [oil_lamp, rope]
+    features:
+      barrels: { name: barrels, description: Old salt-fish barrels, long since emptied. }
+  kitchen:
+    name: Old Kitchen
+    description: A cold hearth and a scrubbed table. A door leads out to the garden.
+    exits: { down: cellar, north: hall, east: garden }
+    items: [bread, brass_lamp, rusty_key]
+    features:
+      hearth: { name: hearth, description: Grey ash. Nobody has cooked here in weeks. }
+  garden:
+    name: Bramble Garden
+    description: Thorny brambles crowd a narrow path. A gate stands to the north.
+    exits: { west: kitchen, north: storeroom }
+    locked: { north: rusty_key }
+    items: [apple, stone_bench]
+    on_enter: { health: -2, message: The brambles scratch you as you push through. }
+    features:
+      brambles: { name: brambles, description: Long thorns. Walking through them hurts. }
+  storeroom:
+    name: Keeper's Storeroom
+    description: Dusty shelves hold what the last lighthouse keeper left behind.
+    exits: { south: garden }
+    items: [silver_spoon, lamp_oil]
+    features:
+      shelves: { name: shelves, description: Mostly dust and empty jars. }
+  hall:
+    name: Great Hall
+    description: A draughty hall. A shop doorway glows to the east and a stair door leads up.
+    exits: { south: kitchen, east: shop, up: tower_stairs }
+    locked: { up: iron_key }
+    items: [old_map]
+    features:
+      portrait: { name: portrait, description: A stern keeper holds a ring with an iron key. }
+  shop:
+    name: Marlo's Shop
+    description: A cramped, cheerful shop stacked with odds and ends.
+    exits: { west: hall }
+    items: []
+    features:
+      counter: { name: counter, description: A worn wooden counter with a brass bell. }
+  tower_stairs:
+    name: Tower Stairs
+    description: A steep spiral of cracked stone steps.
+    exits: { down: hall, up: lantern_room }
+    items: []
+    on_enter: { health: -1, message: A loose step gives way and you bang your shin. }
+    features:
+      steps: { name: steps, description: Cracked and uneven. Climb with care. }
+  lantern_room:
+    name: Lantern Room
+    description: Windows on every side. The great beacon stands cold in the middle.
+    exits: { down: tower_stairs }
+    items: []
+    features:
+      beacon: { name: beacon, description: A great lamp with a dry wick. It needs oil and a flame. }
+
+items:
+  oil_lamp: { name: oil lamp, portable: true, value: 4, description: A dented oil lamp. }
+  brass_lamp: { name: brass lamp, portable: true, value: 6, description: A polished brass lamp. }
+  rope: { name: rope, portable: true, value: 2, description: A coil of tarred rope. }
+  bread:
+    name: bread
+    portable: true
+    value: 2
+    description: A heel of bread, still good.
+    use: { health: 3, consume: [bread], message: You eat the bread and feel stronger. }
+  apple:
+    name: apple
+    portable: true
+    value: 1
+    description: A small red apple.
+    use: { health: 2, consume: [apple], message: You eat the crisp apple. }
+  rusty_key: { name: rusty key, portable: true, value: 1, description: A key flaked with rust. }
+  iron_key: { name: iron key, portable: true, value: 4, description: A heavy iron key. }
+  matches:
+    name: matches
+    portable: true
+    value: 2
+    description: A small box of matches.
+    use:
+      room: lantern_room
+      target: beacon
+      requires: [lamp_oil]
+      consume: [matches, lamp_oil]
+      set_flag: beacon_lit
+      message: You pour the oil, strike a match and the beacon roars into light.
+  lamp_oil: { name: lamp oil, portable: true, value: 3, description: A stoppered flask of lamp oil. }
+  silver_spoon: { name: silver spoon, portable: true, value: 4, description: A tarnished silver spoon. }
+  old_map: { name: old map, portable: true, value: 1, description: A faded map of the coast. }
+  stone_bench: { name: stone bench, portable: false, value: 0, description: A mossy bench, far too heavy to lift. }
+
+shopkeeper:
+  id: marlo
+  name: Marlo
+  room: shop
+  personality: cheerful, chatty, never gives discounts
+  stock: { iron_key: 4, matches: 2 }   # item: price in coins
+  buys_at: half price, rounded down
+
+win:
+  room: lantern_room
+  requires: { flag: beacon_lit }
+  message: The beacon blazes across the bay. The boats are safe. You have won!
+
+lose:
+  message: Your strength gives out. The beacon stays dark. You have lost.
