@@ -127,4 +127,5 @@ This is one run read by eye, not proof that narration is always true.
 - **One server process.** The per-session lock does not span processes. The debug panel's history is held in memory and is lost on restart (the log file stays).
 - **No login.** Anyone who can reach the port can play, and can read a session's debug data if they know its ID. `HOST=127.0.0.1` keeps it on your machine.
 - **Input length.** Only the first 400 characters of a command are used. Over 2000 characters returns 400.
+- **Tested:** a fresh clone on Windows 11 with `make test`, `make lint`, `make run` (mock and real model) and `make eval` (mock). The real-model eval was run from the working folder. The UI was checked in mock mode in one Chromium-based browser pane, before the final narration change (which did not edit UI files).
 - **Not tested:** a GPU server, an 8 GB laptop, `llama.cpp`, macOS, Linux, Firefox and Docker.
