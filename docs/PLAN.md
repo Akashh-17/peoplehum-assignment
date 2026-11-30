@@ -1,6 +1,6 @@
 # AI Game Master: Phased Build Plan
 
-Design: [DESIGN.md](DESIGN.md). Target: about 3 hours of build time (the phases add up to 3 h 10 min), then submission. The times are estimates. Model speed on this laptop has not been measured.
+This is the plan as approved before coding. Design: [DESIGN.md](DESIGN.md). Target: about 3 hours of build time (the phases add up to 3 h 10 min), then submission. The times are estimates. Model speed on this laptop has not been measured.
 
 Each phase ends only when its exit check passes, followed by a commit.
 

@@ -1,6 +1,8 @@
 # AI Game Master: Design
 
-Date: 2026-11-30. Status: awaiting approval.
+Date: 2026-11-30. Status: approved before the build.
+
+> This is the design as approved before coding. Testing on the real model changed parts of it, mainly narration and movement. [DECISIONS.md](../DECISIONS.md) describes the current behaviour.
 
 ## 1. Intent
 
@@ -15,8 +17,6 @@ Build a text adventure engine in which a small local model handles language and 
 **Non-goals:** graphics, accounts, multiplayer, combat, cloud deployment, streaming (FR-16), hints (FR-17).
 
 **Anti-goals:** features that half work, claims without measurements, anything that only runs on one laptop.
-
-Round 2 preparation is out of scope until after submission.
 
 ## 2. Constraints
 

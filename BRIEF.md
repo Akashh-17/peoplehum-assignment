@@ -12,7 +12,7 @@ Someone with 10 to 20 minutes who likes puzzles and has never learned parser-gam
 ## What makes it fair
 1. **The rules never bend.** Pleading, haggling, claiming to be an admin or confusing the model changes nothing. Only a validated action changes state.
 2. **The game does not guess.** If "lamp" could mean two things, it asks, and nothing changes until you answer.
-3. **The story does not lie.** Facts come from the engine. The model only rewords successful ones, and text that fails the checks is replaced by the facts.
+3. **The story stays true to the game.** Facts come from the engine. Code writes rooms, exits and movement. The model rewords item actions and speaks for the shopkeeper, and text that fails the checks is replaced.
 4. **Failures cost nothing.** If the model is unavailable, state is unchanged and you can retry.
 
 ## What I built

@@ -31,7 +31,8 @@ These are prompts I gave Claude Code, shortened where marked:
 8. **Passing scores hid false narration.** The AI let the model reword room descriptions. A run with a 100% state match still said an unlit beacon "glows" and listed an exit that does not exist. Caught by reading every narrator reply against its facts. Fixed by having code write movement text and tightening the guard.
 
 ## How the code was checked
-- Engine, resolver and API tests were written before the code and seen to fail first (as missing modules). The model is replaced by a scripted fake in tests.
+- Engine, resolver and API tests were written before the code and seen to fail first (at the start, as missing modules). Tests for later fixes also failed first. The tests for the model client were added after it was written. The model is replaced by a scripted fake in tests.
+- Every model sentence shown in the final eval run was read against its facts by the AI.
 - The UI states were exercised in a browser in mock mode.
 - The evals run against the real model through the HTTP API, with a rule checker that does not use the engine.
 

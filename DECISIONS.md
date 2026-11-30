@@ -26,7 +26,7 @@ Movement is checked too. This was added after the baseline eval: for a fake `SYS
 **Also:** if a server rejects either optional field, the client retries without it (not tested against llama.cpp). Code still validates every reply.
 
 ## 3. Parser prompt and invalid output
-**Choice:** a short fixed system prompt with four examples, and a compact JSON view of the room, exits, items, stock and last two commands. Output is validated in code. Invalid output gets one retry that includes the error, then the game asks the player to rephrase.
+**Choice:** a short fixed system prompt with five examples, and a compact JSON view of the room, exits, items, stock and last two commands. Output is validated in code. Invalid output gets one retry that includes the error, then the game asks the player to rephrase.
 **Alternatives:** send the full history (prompt grows, later turns slow down); repair broken JSON by guessing (could invent actions).
 **Why:** a test checks that the prompt stays the same size over a long session.
 
