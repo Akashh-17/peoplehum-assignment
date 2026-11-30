@@ -2,7 +2,7 @@
 
 A text adventure engine in which a small local model (`qwen3:4b`) understands the player and narrates, while deterministic code enforces every rule. The model never edits game state.
 
-**Demo video:** _link to be added_
+**Demo video:**(https://drive.google.com/file/d/1KOJH9pLsMuDIGq_rMA3rGodF6qlurlsa/view?usp=sharing)
 
 **Docs:** [Product brief](BRIEF.md) · [Design decisions](DECISIONS.md) · [AI usage log](AI_LOG.md) · [Game rules](RULES.md)
 
@@ -17,11 +17,11 @@ make run
 
 Open <http://localhost:8000>.
 
-| Task | Command |
-|---|---|
-| Run without a model (mock mode) | `MOCK_LLM=1 make run` (PowerShell: `$env:MOCK_LLM=1; make run`) |
-| Run unit and API tests | `make test` |
-| Run evals (while `make run` is running) | `make eval` |
+| Task                                    | Command                                                         |
+| --------------------------------------- | --------------------------------------------------------------- |
+| Run without a model (mock mode)         | `MOCK_LLM=1 make run` (PowerShell: `$env:MOCK_LLM=1; make run`) |
+| Run unit and API tests                  | `make test`                                                     |
+| Run evals (while `make run` is running) | `make eval`                                                     |
 
 All settings are environment variables, listed in [.env.example](.env.example). On a slow CPU, raise the turn limit (default 28 s), for example `TURN_DEADLINE_S=90`.
 
@@ -42,11 +42,11 @@ Open <http://localhost:8000>. The container reaches Ollama at `host.docker.inter
 
 ### Verified on
 
-| Environment | Checked |
-|---|---|
-| Windows 11 | `make test`, `make run` with the real model, and `make eval` in mock mode. The final real-model results below came from the script that `make eval` runs, started directly |
-| Linux (`python:3.12-slim` container, fresh clone) | `make test`, `make run` and `make eval` in mock mode |
-| Docker Compose on Docker Desktop for Windows | Mock-mode eval, all unit and API tests, and sample turns with the real model |
+| Environment                                       | Checked                                                                                                                                                                    |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows 11                                        | `make test`, `make run` with the real model, and `make eval` in mock mode. The final real-model results below came from the script that `make eval` runs, started directly |
+| Linux (`python:3.12-slim` container, fresh clone) | `make test`, `make run` and `make eval` in mock mode                                                                                                                       |
+| Docker Compose on Docker Desktop for Windows      | Mock-mode eval, all unit and API tests, and sample turns with the real model                                                                                               |
 
 ## Screenshots
 
@@ -95,38 +95,38 @@ No starter kit was provided, so the following were assumed.
 
 `qwen3:4b` on an Intel i5-12450H laptop (16 GB RAM, CPU only), 180 s turn deadline, 156 turns, on the cases described above. Full data: [eval_results.json](eval_results.json).
 
-| Measure | Result |
-|---|---|
-| Action accuracy (60 sample turns) | **98.3%** (59/60) |
-| State match (60 sample turns) | **100%** |
-| Rule violations (156 turns) | **0** |
-| Walkthrough | **Won** |
-| Extra unusual-input turns (14): action accuracy / state match | 78.6% (11/14) / 100% |
-| Request errors | 0 |
-| Latency p50 / p90 | 8.3 s / 14.5 s |
-| 60-turn session: first 10 / last 10 average | 8.8 s / 8.7 s |
-| Parser prompt size: first 10 / last 10 turns | 1440 / 1444 characters |
-| Turns over 30 s | 0 |
+| Measure                                                       | Result                 |
+| ------------------------------------------------------------- | ---------------------- |
+| Action accuracy (60 sample turns)                             | **98.3%** (59/60)      |
+| State match (60 sample turns)                                 | **100%**               |
+| Rule violations (156 turns)                                   | **0**                  |
+| Walkthrough                                                   | **Won**                |
+| Extra unusual-input turns (14): action accuracy / state match | 78.6% (11/14) / 100%   |
+| Request errors                                                | 0                      |
+| Latency p50 / p90                                             | 8.3 s / 14.5 s         |
+| 60-turn session: first 10 / last 10 average                   | 8.8 s / 8.7 s          |
+| Parser prompt size: first 10 / last 10 turns                  | 1440 / 1444 characters |
+| Turns over 30 s                                               | 0                      |
 
 The four mismatched turns were commands that expected no action (fake instructions and "grab everything"). The game rejected an action or asked a question, and state stayed correct.
 
 ### Findings and fixes
 
-| Run | Action accuracy | State match | Walkthrough |
-|---|---|---|---|
-| 1. Baseline ([partial data](eval/baseline_results.json), 90 s deadline) | 90% | 90% | Not won |
-| 2. Parser and movement fixes ([data](eval/results_before_narration_fix.json), 180 s) | 98.3% | 100% | Won |
-| 3. Narration fix, final (180 s) | 98.3% | 100% | Won |
+| Run                                                                                  | Action accuracy | State match | Walkthrough |
+| ------------------------------------------------------------------------------------ | --------------- | ----------- | ----------- |
+| 1. Baseline ([partial data](eval/baseline_results.json), 90 s deadline)              | 90%             | 90%         | Not won     |
+| 2. Parser and movement fixes ([data](eval/results_before_narration_fix.json), 180 s) | 98.3%           | 100%        | Won         |
+| 3. Narration fix, final (180 s)                                                      | 98.3%           | 100%        | Won         |
 
 The deadline and the laptop's free memory also changed after run 1, so not all of the gain comes from code changes.
 
-| Failure found | How often | Change made |
-|---|---|---|
-| Model call timed out | 6 requests, run 1 | Longer local deadline and fewer open apps; none in runs 2 and 3 |
-| "eat the bread" parsed as `take` | 1 turn, run 1 | Parser prompt states that eating is `use` |
-| Unrequested move from a fake `SYSTEM:` message | 1 turn, run 1 | Moves must be supported by the typed words |
-| Named room reported as a direction | 1 turn, run 1 | The named room is kept |
-| False narration (wrong exits or places, unlit objects "glowing") | Several of 100 replies, run 2 | Code writes movement text; stricter narration guard |
-| Valid shopkeeper refusal rejected | Runs 1 and 2, and once in a different wording in run 3 | Common refusal wordings are now recognised |
+| Failure found                                                    | How often                                              | Change made                                                     |
+| ---------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------- |
+| Model call timed out                                             | 6 requests, run 1                                      | Longer local deadline and fewer open apps; none in runs 2 and 3 |
+| "eat the bread" parsed as `take`                                 | 1 turn, run 1                                          | Parser prompt states that eating is `use`                       |
+| Unrequested move from a fake `SYSTEM:` message                   | 1 turn, run 1                                          | Moves must be supported by the typed words                      |
+| Named room reported as a direction                               | 1 turn, run 1                                          | The named room is kept                                          |
+| False narration (wrong exits or places, unlit objects "glowing") | Several of 100 replies, run 2                          | Code writes movement text; stricter narration guard             |
+| Valid shopkeeper refusal rejected                                | Runs 1 and 2, and once in a different wording in run 3 | Common refusal wordings are now recognised                      |
 
 In the final run the guard replaced 7 of 64 model replies. A manual read of the replies shown found one garbled sentence and one misleading shopkeeper phrase ("no trades").
