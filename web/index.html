@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Beacon of Gullhaven</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1 id="title">Text Adventure</h1>
+    <span id="mock-badge" class="badge" hidden>Mock mode: no model</span>
+    <nav aria-label="Game controls">
+      <button type="button" id="new-game">New game</button>
+      <button type="button" id="save-game">Save</button>
+      <button type="button" id="load-game">Load</button>
+      <button type="button" id="debug-toggle" aria-pressed="false" aria-controls="debug">Debug</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="play" aria-label="Story">
+      <div id="story" role="log" aria-live="polite" tabindex="0"></div>
+      <div id="thinking" role="status" hidden>The storyteller is thinking… <span id="elapsed">0</span> s</div>
+      <form id="command-form" autocomplete="off">
+        <label for="command">What do you do?</label>
+        <div class="row">
+          <input id="command" name="command" maxlength="400" placeholder="Type a command and press Enter">
+          <button type="submit" id="send">Send</button>
+        </div>
+      </form>
+    </section>
+
+    <aside class="state" aria-label="Game state">
+      <h2>Room</h2>
+      <p id="room">…</p>
+      <h2>Inventory <span id="inventory-count">0 / 5</span></h2>
+      <ul id="inventory"></ul>
+      <h2>Health</h2>
+      <p><meter id="health-meter" min="0" max="10" low="4" high="7" optimum="10" value="10"></meter> <span id="health">10 / 10</span></p>
+      <h2>Coins</h2>
+      <p id="coins">0</p>
+      <h2>Status</h2>
+      <p id="status">Playing</p>
+    </aside>
+
+    <aside id="debug" class="debug" aria-label="Debug panel" hidden>
+      <h2>Debug: newest turn first</h2>
+      <div id="debug-turns"></div>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

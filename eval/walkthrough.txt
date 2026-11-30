@@ -1,0 +1,22 @@
+take the oil lamp
+go up
+take the rusty key
+go east
+use the rusty key on the gate
+go north
+take the silver spoon
+take the lamp oil
+go south
+go west
+take the bread
+eat the bread
+go north
+go east
+sell the silver spoon
+buy the iron key
+buy the matches
+go west
+use the iron key on the door
+go up
+go up
+use the matches on the beacon

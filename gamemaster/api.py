@@ -134,7 +134,9 @@ def create_app(settings: Settings | None = None, llm=None) -> FastAPI:
             "items": {i.id: i.name for i in world.items.values()},
             "max_health": world.max_health,
             "max_inventory": world.max_inventory,
+            "model": getattr(service.llm, "model", "unknown"),
             "mock": getattr(service.llm, "model", None) == "mock",
+            "turn_deadline_s": service.settings.turn_deadline_s,
         }
 
     @app.get("/api/state/{session_id}")
