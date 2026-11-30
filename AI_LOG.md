@@ -25,6 +25,9 @@ These are prompts I gave Claude Code, shortened where marked:
 2. **The design's thinking backup did not work.** The design said to strip `<think>` blocks if thinking could not be turned off. A probe of the real model, run before the model code was written, showed reasoning written as ordinary text with no tags when no schema was sent. Fix: send a schema on every call (see DECISIONS.md, decision 2).
 3. **A wrong eval label.** The AI labelled "buy the matches" as `insufficient_coins` when the player had exactly 2 coins. The session builder cross-checks hand-written labels against the engine and refused to build.
 4. **A muddled test.** A first API test expected a clarification question for input that was not ambiguous. The AI noticed this before running it and replaced it.
+5. **A design gap the real model exposed.** The AI chose not to check movement against the player's words. In the baseline eval the model turned a fake `SYSTEM:` message into "move up", which moved the player. Caught by comparing eval results with the expected state; fixed with tests.
+6. **An over-eager guard.** The shopkeeper guard rejected "No discounts, no deals" as an offer. Caught by reading the turn log during the eval.
+7. **A test that kept the bug.** While fixing item 5, the AI first wrote a test allowing a move when a room had one exit, which was the exact failing case. It noticed before writing the fix and reversed the test.
 
 ## How the code was checked
 - Engine, resolver and API tests were written before the code and seen to fail first (as missing modules). The model is replaced by a scripted fake in tests.

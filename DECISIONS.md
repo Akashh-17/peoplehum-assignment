@@ -9,7 +9,8 @@ No starter kit was provided with the brief, so `world.yaml`, `RULES.md` and the 
 **Choice:** the parser returns `{"type": "take", "object": "lamp"}`. `resolver.py` maps "lamp" to an ID using what is in reach.
 **Alternatives:** (a) the model returns IDs; (b) one prompt that parses and judges.
 **Why:** a model asked for an ID has to pick one, even when two lamps fit. In code, two matches become a question. The resolver also keeps only the words the player really typed, so a model answer of "oil lamp" for "take the lamp" still counts as "lamp".
-**Cost:** synonyms we do not know ("light source") lead to a question or a rejection. Movement directions are not checked against the typed words, so "head upstairs" can become `up`.
+Movement is checked too. This was added after the baseline eval: for a fake `SYSTEM:` message the model answered "move up" and the engine allowed it, because the move itself was legal. A direction is now accepted only if the typed words lead to it ("up", "upstairs", "climb") or name the room it leads to. Otherwise the game asks which way, even if there is only one exit.
+**Cost:** synonyms we do not know ("light source", "leave") lead to a question or a rejection.
 
 ## 2. Thinking off AND a JSON schema on every call
 **Measured** on `qwen3:4b` (Ollama 0.40.19, CPU) with a short parse prompt:

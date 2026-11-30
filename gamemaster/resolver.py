@@ -19,6 +19,7 @@ DIRECTION_ALIASES = {
     "upstairs": "up", "upward": "up", "upwards": "up",
     "downstairs": "down", "downward": "down", "downwards": "down",
 }
+MOVEMENT_VERBS = {"climb": "up", "ascend": "up", "descend": "down"}
 DOOR_WORDS = {"door", "gate", "lock"}
 KEEPER_WORDS = {"shopkeeper", "keeper", "merchant", "seller", "vendor", "shop"}
 VAGUE_NPC = {"", "him", "her", "them"}
@@ -121,19 +122,23 @@ class _Resolver:
     # --- one method per action type ------------------------------------
 
     def _move(self):
+        if "object" in self.pins:
+            return Action("move", {"direction": self.pins["object"]})
         words = tokens(self.raw.get("object"))
         directions = [DIRECTION_ALIASES.get(w, w) for w in words]
         direction = next((d for d in directions if d in DIRECTIONS), None)
         if direction:
-            return Action("move", {"direction": direction})
+            return self._checked_direction(direction)
         rooms = match(_words(self.raw.get("object")), self.world.rooms, self.world)
+        if rooms and not any(self._typed_room(room) for room in rooms):
+            return self._which_way()
         adjacent = [r for r in rooms if r in self.room.exits.values()]
         if len(adjacent) > 1:
             return self._which(adjacent, "object")
         if adjacent or len(rooms) == 1:
             return Action("move", {"room": (adjacent or rooms)[0]})
         if not words:
-            return Ambiguous("Which way do you want to go?")
+            return self._which_way()
         return Action("move", {"direction": " ".join(words)})
 
     def _take(self):
@@ -181,6 +186,22 @@ class _Resolver:
         return Action("look", {"target": target})
 
     # --- shared helpers ------------------------------------------------
+
+    def _checked_direction(self, direction):
+        """Accept a direction only if the player's words lead to it."""
+        typed = tokens(self.text)
+        if direction in {DIRECTION_ALIASES.get(w, MOVEMENT_VERBS.get(w, w)) for w in typed}:
+            return Action("move", {"direction": direction})
+        target = self.room.exits.get(direction)
+        if target and self._typed_room(target):
+            return Action("move", {"room": target})  # the player named the place, not the way
+        return self._which_way()
+
+    def _typed_room(self, room_id) -> bool:
+        return bool(set(_words(self.world.rooms[room_id].name)) & set(self.said))
+
+    def _which_way(self):
+        return Ambiguous("Which way do you want to go?", "object", tuple(d for d in self.room.exits))
 
     def _item_action(self, kind, reach):
         item = self._thing("object", reach)

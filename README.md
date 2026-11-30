@@ -65,7 +65,7 @@ _Being measured._
 
 - **No starter kit.** Hidden sessions may expect a different world or different arguments. The accuracy figures are measured against expectations we wrote ourselves.
 - **The narration guard matches words.** It catches unknown items and rooms and false shop prices or offers, but not every false statement.
-- **Movement is inferred.** "Head upstairs" can become `up`, and the model may answer with a direction where the player named a room.
+- **Strict movement.** A move needs a direction, a movement word such as "climb", or a room name. "Leave this place" gets the question "Which way?".
 - **Unknown synonyms** lead to a question or a rejection.
 - **Speed on CPU.** Narrated turns can exceed 28 s on a laptop. Then the narrator is skipped or the request returns 503.
 - **Soft lock.** Selling a needed item and spending the coins can strand you. Load or New game recovers.
