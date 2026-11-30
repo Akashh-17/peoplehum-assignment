@@ -15,8 +15,10 @@ STAMP := .venv/.installed
 
 setup: $(STAMP)
 
-$(STAMP): requirements.txt
-	$(PYTHON) -m venv .venv
+# --clear rebuilds from empty: reusing a .venv made by another Python version leaves
+# compiled packages that the new interpreter cannot import.
+$(STAMP): requirements.txt Makefile
+	$(PYTHON) -m venv --clear .venv
 	$(VENV_PY) -m pip install --quiet --disable-pip-version-check -r requirements.txt
 	$(VENV_PY) -c "open('$(STAMP)', 'w').close()"
 

@@ -29,6 +29,7 @@ These are prompts I gave Claude Code, shortened where marked:
 6. **An over-eager guard.** The shopkeeper guard rejected "No discounts, no deals" as an offer. Caught by reading the turn log during the eval.
 7. **A test that kept the bug.** While fixing item 5, the AI first wrote a test allowing a move when a room had one exit, which was the exact failing case. It noticed before writing the fix and reversed the test.
 8. **Passing scores hid false narration.** The AI let the model reword room descriptions. A run with a 100% state match still said an unlit beacon "glows" and listed an exit that does not exist. Caught by reading every narrator reply against its facts. Fixed by having code write movement text and tightening the guard.
+9. **`make run` failed on the working folder.** The AI built `.venv` with Python 3.12, then wrote a Makefile that ran the system's Python 3.14 over the same folder, so a package compiled for 3.12 could not be imported. The AI's fresh-clone test had no old `.venv`, so it missed this. Caught when the candidate ran `make run`. Reproduced in a copy, then fixed with `venv --clear`.
 
 ## How the code was checked
 - Engine, resolver and API tests were written before the code and seen to fail first (at the start, as missing modules). Tests for later fixes also failed first. The tests for the model client were added after it was written. The model is replaced by a scripted fake in tests.
