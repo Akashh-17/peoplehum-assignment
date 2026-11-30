@@ -23,4 +23,4 @@ if __name__ == "__main__":
     app = create_app()
     if not app.state.service.settings.mock:
         threading.Thread(target=warm_up, args=(app.state.service,), daemon=True).start()
-    uvicorn.run(app, host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8000")))
+    uvicorn.run(app, host=os.environ.get("HOST", "0.0.0.0"), port=int(os.environ.get("PORT", "8000")))

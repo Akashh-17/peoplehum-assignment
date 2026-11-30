@@ -157,9 +157,9 @@ class _Resolver:
         return Action("talk", {"npc": self._npc(), "message": self.text})
 
     def _trade(self):
-        mode = self.raw.get("mode")
+        mode = self.pins.get("mode", self.raw.get("mode"))
         if mode not in ("buy", "sell"):
-            return Ambiguous("Do you want to buy or sell?", slot="mode")
+            return Ambiguous("Do you want to buy or sell?", "mode", ("buy", "sell"))
         reach = self.state.stock if mode == "buy" else self.state.inventory
         item = self._thing("object", reach)
         if isinstance(item, Ambiguous):
@@ -198,7 +198,7 @@ class _Resolver:
             return self.pins[slot]
         mention = self._grounded(slot)
         if not mention or set(mention) <= PRONOUNS:
-            return self._referent(slot)
+            return self._referent(slot, reach)
         in_reach = match(mention, reach, self.world)
         if len(in_reach) == 1:
             return in_reach[0]
@@ -210,13 +210,14 @@ class _Resolver:
         elsewhere = match(mention, everything, self.world)
         return elsewhere[0] if elsewhere else " ".join(w for w in tokens(self.raw.get(slot)) if w not in FILLER)
 
-    def _referent(self, slot):
+    def _referent(self, slot, reach):
         used_pronoun = bool(set(tokens(self.text)) & PRONOUNS)
         if used_pronoun and len(self.referents) == 1:
             return self.referents[0]
         if used_pronoun and self.referents:
             return self._which(self.referents, slot)
-        return Ambiguous("What exactly do you mean? Name the thing.", slot=slot)
+        # Keep what is in reach as possible answers, so a bare name resumes the command.
+        return Ambiguous("What exactly do you mean? Name the thing.", slot, tuple(reach))
 
     def _which(self, candidates, slot):
         names = [f"the {display_name(self.world, c)}" for c in candidates]

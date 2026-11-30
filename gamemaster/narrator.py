@@ -47,6 +47,7 @@ REJECTIONS = {
     "game_over": "The story is over.",
 }
 
+SKIPPED = "You stop there, and the rest of your plan is left undone."
 NOT_AN_ACTION = "The wind answers, but nothing changes. Try looking around, moving, taking, using or trading."
 REPHRASE = "I didn't quite follow. Could you say that another way?"
 
@@ -158,13 +159,14 @@ def narrator_messages(facts: list, state: GameState, world: World) -> list:
     ]
 
 
-def shopkeeper_messages(message: str, facts: list, state: GameState, world: World) -> list:
+def shopkeeper_messages(message: str, facts: list, state: GameState, world: World, earlier: list) -> list:
     keeper = world.shopkeeper
     payload = {
         "for_sale": {display_name(world, i): world.price(i) for i in state.stock},
         "you_would_pay_for_players_items": {display_name(world, i): world.sell_price(i) for i in state.inventory},
         "player_coins": state.coins,
         "what_just_happened": facts,
+        "earlier_talk": list(earlier),
         "fallback": " ".join([*facts, shopkeeper_line(state, world)]),
         "player_says": message,
     }

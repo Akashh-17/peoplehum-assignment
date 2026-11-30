@@ -18,10 +18,11 @@ MIN_PARSE_RETRY_S = 5.0
 MIN_NARRATE_S = 4.0
 MAX_INPUT_CHARS = 400
 TEMPLATE_ONLY = {"look", "inventory"}  # exact facts matter more than prose
+CHAT_KEPT = 2  # shopkeeper exchanges remembered, so the prompt stays small
 
 
 def new_record(state: GameState) -> dict:
-    return {"state": state.to_dict(), "pending": None, "referents": [], "history": []}
+    return {"state": state.to_dict(), "pending": None, "referents": [], "history": [], "chat": []}
 
 
 @dataclass
@@ -141,11 +142,13 @@ def play_turn(record: dict, text: str, world: World, llm, deadline_s: float) -> 
 
     mentioned = [e.action.args.get(k) for e in events for k in ("item", "target")]
     record["referents"] = list(dict.fromkeys(m for m in mentioned if m in world.items)) or record["referents"]
-    narration, note = _narrate(run, command, events, facts, current)
+    skipped = bool(events) and not events[-1].ok and len(events) < len(wanted)
+    chat = record.setdefault("chat", [])
+    narration, note = _narrate(run, command, events, facts, current, chat, skipped)
     return finish(narration, results, new_state=current, note=note)
 
 
-def _narrate(run: _Run, command: str, events: list, facts: list, state: GameState):
+def _narrate(run: _Run, command: str, events: list, facts: list, state: GameState, chat: list, skipped: bool):
     world = run.world
     failed = next((e for e in events if not e.ok), None)
     talked = any(e.ok and e.action.type == "talk" for e in events)
@@ -155,7 +158,7 @@ def _narrate(run: _Run, command: str, events: list, facts: list, state: GameStat
     needs_model = talked or any(e.ok and e.action.type not in TEMPLATE_ONLY for e in events)
     if needs_model and run.remaining() >= MIN_NARRATE_S:
         if talked:
-            messages = narrator.shopkeeper_messages(command, facts, state, world)
+            messages = narrator.shopkeeper_messages(command, facts, state, world, chat)
             text = narrator.read_narration(run.call("shopkeeper", messages, narrator.SCHEMA))
             note = narrator.guard_shopkeeper(text, facts, state, world)
         else:
@@ -170,10 +173,15 @@ def _narrate(run: _Run, command: str, events: list, facts: list, state: GameStat
         note = "no time left for the narrator, used the template"
     if talked and (note or not needs_model):
         story = " ".join([*facts, narrator.shopkeeper_line(state, world)])
+    if talked:
+        chat.append({"player": command[:200], "you": story[:300]})
+        del chat[:-CHAT_KEPT]
 
     endings = []
     if failed:
         endings.append(narrator.rejection_text(failed, world))
+    if skipped:
+        endings.append(narrator.SKIPPED)
     if state.status == "won":
         endings.append(world.win_message)
     elif state.status == "lost":

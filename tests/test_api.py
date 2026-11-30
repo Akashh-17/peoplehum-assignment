@@ -263,3 +263,49 @@ def test_prompt_size_stays_flat_over_a_long_session(client, llm):
         turn(client, "drop the oil lamp")
         sizes.append(len(json.dumps(llm.calls[-2][1])))
     assert max(sizes[1:]) - min(sizes[1:]) < 40
+
+
+# --- requirement gaps found by auditing against the brief ------------------
+
+
+def test_player_is_told_when_later_steps_were_skipped(client, llm):
+    llm.queue(actions({"type": "move", "object": "north"}, {"type": "take", "object": "rope"}))
+    body = turn(client, "go north and take the rope").json()
+    assert len(body["actions"]) == 1
+    assert "rest of your plan" in body["narration"]
+
+
+def test_nothing_is_said_about_skipped_steps_when_all_ran(client, llm):
+    llm.queue(actions({"type": "move", "object": "north"}))
+    assert "rest of your plan" not in turn(client, "go north").json()["narration"]
+
+
+def test_short_answer_to_what_do_you_mean_keeps_the_command(client, llm):
+    llm.queue(actions({"type": "take", "object": "it"}))
+    assert turn(client, "take it").json()["needs_clarification"] is True
+    llm.queue(say("Done."))
+    body = turn(client, "the rope").json()
+    assert body["actions"] == [{"type": "take", "args": {"item": "rope"}, "valid": True, "reason": None}]
+    assert [task for task, _ in llm.calls] == ["parse", "narrate"]
+
+
+def test_short_answer_to_buy_or_sell_keeps_the_command(client, llm):
+    store = client.app.state.service.store
+    store.put("g1", _in_shop(store.get("g1")))
+    llm.queue(actions({"type": "trade", "object": "matches"}))
+    assert "buy or sell" in turn(client, "trade matches").json()["narration"]
+    llm.queue(say("Done."))
+    body = turn(client, "buy").json()
+    assert body["actions"][0]["args"] == {"npc": "marlo", "item": "matches", "mode": "buy"}
+    assert body["state"]["coins"] == 3
+
+
+def test_shopkeeper_remembers_only_the_last_two_exchanges(client, llm):
+    store = client.app.state.service.store
+    store.put("g1", _in_shop(store.get("g1")))
+    for number in range(4):
+        llm.queue(actions({"type": "talk", "object": "marlo"}), say(f'Marlo nods. "Reply {number}."'))
+        turn(client, f"ask marlo question {number}")
+    payload = json.loads(llm.calls[-1][1][-1]["content"])
+    assert [e["player"] for e in payload["earlier_talk"]] == ["ask marlo question 1", "ask marlo question 2"]
+    assert payload["earlier_talk"][-1]["you"] == 'Marlo nods. "Reply 2."'

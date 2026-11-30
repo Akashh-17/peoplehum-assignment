@@ -1,7 +1,9 @@
-fastapi
-uvicorn
-pydantic
-httpx
-PyYAML
-pytest
-ruff
+fastapi==0.165.0
+uvicorn==0.55.0
+pydantic==2.14.4
+httpx==0.29.0
+PyYAML==6.0.4
+
+# tests and lint
+pytest==9.2.0
+ruff==0.17.6
