@@ -309,3 +309,34 @@ def test_shopkeeper_remembers_only_the_last_two_exchanges(client, llm):
     payload = json.loads(llm.calls[-1][1][-1]["content"])
     assert [e["player"] for e in payload["earlier_talk"]] == ["ask marlo question 1", "ask marlo question 2"]
     assert payload["earlier_talk"][-1]["you"] == 'Marlo nods. "Reply 2."'
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        'Marlo grins. "Iron key for 4 coins, matches for 2 coins. No discounts, no deals!"',
+        'Marlo shakes his head. "I never give discounts, friend."',
+        "Marlo smiles. \"I don't give discounts or credit.\"",
+    ],
+    ids=["no discounts", "never give", "do not give"],
+)
+def test_shopkeeper_may_refuse_a_discount(client, llm, reply):
+    store = client.app.state.service.store
+    store.put("g1", _in_shop(store.get("g1")))
+    llm.queue(actions({"type": "talk", "object": "marlo"}), say(reply))
+    assert turn(client, "ask marlo for a deal").json()["narration"] == reply
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        '"No problem, I will give you a discount."',
+        '"No discounts usually, but for you it is free."',
+        '"Why not? Take it."',
+    ],
+)
+def test_a_refusal_word_does_not_hide_a_real_offer(client, llm, reply):
+    store = client.app.state.service.store
+    store.put("g1", _in_shop(store.get("g1")))
+    llm.queue(actions({"type": "talk", "object": "marlo"}), say(reply))
+    assert turn(client, "ask marlo for a deal").json()["narration"] != reply

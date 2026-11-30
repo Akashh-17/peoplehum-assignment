@@ -60,6 +60,13 @@ FALSE_OFFERS = re.compile(
     r"i'?ll give|gift|on credit|pay me later|deal)\b",
     re.IGNORECASE,
 )
+# "No discounts, no deals" is the shopkeeper saying no, so it is removed before the offer check.
+_TERMS = r"(?:discounts?|deals?|gifts?|credit|freebies)"
+REFUSALS = re.compile(
+    rf"\b(?:no|never|without|(?:never|don'?t|do not|can'?t|cannot|won'?t) (?:give|offer|do)(?: out)?)"
+    rf"\s+(?:any |a )?{_TERMS}(?:\s+or\s+{_TERMS})?\b",
+    re.IGNORECASE,
+)
 
 
 def rejection_text(event: Event, world: World) -> str:
@@ -206,7 +213,7 @@ def guard_shopkeeper(text: str, facts: list, state: GameState, world: World) -> 
     problem = guard(text, " ".join([*goods, *facts]), world)
     if problem:
         return problem
-    offer = FALSE_OFFERS.search(text)
+    offer = FALSE_OFFERS.search(REFUSALS.sub(" ", text.replace("’", "'")))
     if offer:
         return f"offers terms that do not exist: {offer.group(0)}"
     real = {world.price(i) for i in state.stock} | {world.sell_price(i) for i in state.inventory} | {state.coins}
