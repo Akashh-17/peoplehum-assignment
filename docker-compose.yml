@@ -2,7 +2,7 @@ services:
   game:
     build: .
     ports:
-      - "8000:8000"
+      - "${PORT:-8000}:8000" # set PORT to publish on a different host port
     environment:
       # From inside a container, "localhost" is the container, not your machine.
       LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}

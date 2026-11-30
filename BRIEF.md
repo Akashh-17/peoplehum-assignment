@@ -1,4 +1,4 @@
-# Product brief: The Beacon of Gullhaven
+# Product brief: The Beacon
 
 ## Who the player is
 Someone with 10 to 20 minutes who likes puzzles and has never learned parser-game commands. They type the way they talk ("grab the lamp and head upstairs") and expect the game to understand, or to ask.

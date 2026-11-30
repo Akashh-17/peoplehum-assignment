@@ -1,7 +1,7 @@
 # The whole game world. The engine reads everything from here.
 # No starter kit was provided: this follows the schema in the candidate brief's
 # excerpt and adds `value`, `use`, `features`, `on_enter` and `rules`.
-title: The Beacon of Gullhaven
+title: The Beacon
 intro: >
   A storm is rolling in and the old lighthouse is dark. Somewhere above you waits
   the lantern room. Light the beacon before the fishing boats lose their way.
