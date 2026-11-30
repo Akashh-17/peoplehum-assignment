@@ -17,7 +17,9 @@ from .world import World
 MIN_PARSE_RETRY_S = 5.0
 MIN_NARRATE_S = 4.0
 MAX_INPUT_CHARS = 400
-TEMPLATE_ONLY = {"look", "inventory"}  # exact facts matter more than prose
+# The model rewords only these. Movement, `look` and `inventory` carry exits, items and
+# places that must be exact, so code writes them. Real-model runs got them wrong.
+MODEL_NARRATED = {"take", "drop", "use", "trade"}
 CHAT_KEPT = 2  # shopkeeper exchanges remembered, so the prompt stays small
 
 
@@ -155,7 +157,8 @@ def _narrate(run: _Run, command: str, events: list, facts: list, state: GameStat
     facts = [f for f in facts if f]
     story, note = " ".join(facts), None
 
-    needs_model = talked or any(e.ok and e.action.type not in TEMPLATE_ONLY for e in events)
+    done = {e.action.type for e in events if e.ok}
+    needs_model = talked or bool(done and done <= MODEL_NARRATED)
     if needs_model and run.remaining() >= MIN_NARRATE_S:
         if talked:
             messages = narrator.shopkeeper_messages(command, facts, state, world, chat)
@@ -165,10 +168,12 @@ def _narrate(run: _Run, command: str, events: list, facts: list, state: GameStat
             messages = narrator.narrator_messages(facts, state, world)
             text = narrator.read_narration(run.call("narrate", messages, narrator.SCHEMA))
             note = narrator.guard(text, f"{world.rooms[state.room].name} {story}", world)
+            note = note or narrator.missing_items(text, story, world)
         if note:
             run.calls[-1]["note"] = f"guard rejected: {note}"
         else:
-            story = text
+            # The shopkeeper only adds speech: what else happened stays in code's words.
+            story = " ".join([*facts, text]) if talked else text
     elif needs_model:
         note = "no time left for the narrator, used the template"
     if talked and (note or not needs_model):

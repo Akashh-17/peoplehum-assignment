@@ -31,9 +31,15 @@ Movement is checked too. This was added after the baseline eval: for a fake `SYS
 **Why:** a test checks that the prompt stays the same size over a long session.
 
 ## 4. Keeping narration truthful
-**Choice:** code writes one fact sentence per successful event. The narrator sees only those facts and the room name, not the player's command. Rejections, `look` and `inventory` use code text only, so they need one model call. A guard rejects narration that is not prose or that names an item or room absent from the facts. The shopkeeper is also checked for false prices, discounts and gifts. Rejected text is replaced by the facts.
-**Alternative:** give the narrator the whole state and the command.
-**Cost:** the guard matches words. It cannot catch every false statement, such as a wrong verb or an invented object that is not in the world.
+**Choice:** code writes one fact sentence per successful event.
+- Any turn that moves, looks or checks the inventory is shown in code's words, as are rejections. These need one model call.
+- The model rewords only `take`, `drop`, `use` and `trade`, and voices the shopkeeper. It sees facts and the room name, not the player's command (except the shopkeeper). In a turn that also talks to the shopkeeper, code reports everything else and the model adds only the speech.
+- A guard rejects narration that is not prose, names an item, room or scenery absent from the facts, claims something gives off light, or drops an item the facts report. The shopkeeper is also checked for false prices, discounts and gifts. Rejected text is replaced by the facts.
+
+**What changed and why:** at first the model also reworded room descriptions. The action and state scores looked good, but reading all 100 narrator calls of a real run showed false statements: an unlit beacon that "glows", "You can move west" with no west exit, "You exit south" when the player had not moved, a garden placed to the north instead of the east, an unlit lamp with a "warm glow", and a three-move command described as ending in the kitchen when the player was in the shop. State checks cannot catch any of these. We chose truth over variety for movement. Replaying the 44 distinct item sentences from that run through the new guard rejected 5, each of which had invented a glow or a counter.
+
+**Alternative:** keep model prose for rooms and add more word checks. Directions and locations can be wrong in too many ways for word matching.
+**Cost:** room text repeats word for word, and the guard still cannot catch every false statement, such as a wrong verb.
 
 ## 5. A turn is all or nothing
 **Choice:** `engine.apply` is pure. A turn works on copies and saves once, at the end.

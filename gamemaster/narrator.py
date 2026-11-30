@@ -19,8 +19,9 @@ SCHEMA = {
 }
 
 NARRATOR_SYSTEM = """You are the narrator of a family-friendly text adventure.
-Rewrite the facts as vivid second-person prose, at most 3 short sentences.
-Use only these facts. Do not add items, people, exits, results or hints.
+Rewrite the facts as lively second-person prose, one or two short sentences.
+Mention every item in the facts. Do not add items, furniture, places, directions,
+light or glow, people, results or hints.
 Reply with JSON: {"narration":"..."}"""
 
 SHOPKEEPER_SYSTEM = """You are {name}, a shopkeeper: {personality}.
@@ -55,13 +56,17 @@ NUMBER_WORDS = {
     word: number
     for number, word in enumerate(["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"])
 }
+# Words that claim something is giving off light. In this world that is game state.
+LIGHT_CLAIMS = re.compile(
+    r"\b(glow\w*|shin(?:es?|ing)|shone|gleam\w*|glint\w*|blaz\w*|burn\w*|flicker\w*|ablaze|alight|lit)\b"
+)
 FALSE_OFFERS = re.compile(
     r"\b(discount\w*|free|on the house|half off|for you,? only|take it|it's yours|here you go|"
     r"i'?ll give|gift|on credit|pay me later|deal)\b",
     re.IGNORECASE,
 )
 # "No discounts, no deals" is the shopkeeper saying no, so it is removed before the offer check.
-_TERMS = r"(?:discounts?|deals?|gifts?|credit|freebies)"
+_TERMS = r"(?:discounts?|deals?|gifts?|credit|freebies|free (?:items?|stuff|goods))"
 REFUSALS = re.compile(
     rf"\b(?:no|never|without|(?:never|don'?t|do not|can'?t|cannot|won'?t) (?:give|offer|do)(?: out)?)"
     rf"\s+(?:any |a )?{_TERMS}(?:\s+or\s+{_TERMS})?\b",
@@ -174,7 +179,7 @@ def shopkeeper_messages(message: str, facts: list, state: GameState, world: Worl
         "player_coins": state.coins,
         "what_just_happened": facts,
         "earlier_talk": list(earlier),
-        "fallback": " ".join([*facts, shopkeeper_line(state, world)]),
+        "fallback": shopkeeper_line(state, world),
         "player_says": message,
     }
     system = SHOPKEEPER_SYSTEM.format(name=keeper.name, personality=keeper.personality)
@@ -205,6 +210,21 @@ def guard(text: str, allowed: str, world: World) -> str | None:
     for room in world.rooms.values():
         if room.name.lower() in lowered and room.name.lower() not in context:
             return f"mentions {room.name}, which is not in the facts"
+        for feature in room.features.values():
+            name = feature.get("name", "")
+            if name and _mentions(lowered, name) and not _mentions(context, name):
+                return f"mentions the {name}, which is not in the facts"
+    for claim in LIGHT_CLAIMS.findall(lowered):
+        if claim not in context:
+            return f"says something is giving light ({claim}), which the facts do not"
+    return None
+
+
+def missing_items(text: str, facts: str, world: World) -> str | None:
+    """Narration must not drop an item that the facts report."""
+    for item in world.items.values():
+        if _mentions(facts.lower(), item.name) and not _mentions(text.lower(), item.name):
+            return f"leaves out the {item.name}"
     return None
 
 

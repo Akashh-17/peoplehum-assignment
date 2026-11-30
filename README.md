@@ -44,14 +44,14 @@ player text
        resolver                words -> IDs, or ask which one          resolver.py
        rule engine             old state + action -> new state + event engine.py
   -> facts and templates       one true sentence per event             narrator.py
-  -> narrator or shopkeeper    (model call 2) rewords the facts        narrator.py
+  -> narrator or shopkeeper    (model call 2) item actions and speech  narrator.py
   -> guard                     bad text is replaced by the facts       narrator.py
   -> save once, log the turn                                           turn.py, store.py
 ```
 
 - `engine.py` is pure and is the only code that changes state. Everything in the world comes from `world.yaml`.
 - `invariants.py` checks the rules without using the engine. The evals run it after every turn.
-- A turn makes at most two model calls, plus one parser retry if the output is invalid. Rejected commands, `look` and `inventory` need only one call.
+- A turn makes at most two model calls, plus one parser retry if the output is invalid. Turns that move, look or check the inventory, and rejected commands, need only one call: code writes that text.
 - If a model call fails or times out, the API returns 503 and nothing changes.
 
 ### API
@@ -64,7 +64,8 @@ _Being measured._
 ## Known limitations
 
 - **No starter kit.** Hidden sessions may expect a different world or different arguments. The accuracy figures are measured against expectations we wrote ourselves.
-- **The narration guard matches words.** It catches unknown items and rooms and false shop prices or offers, but not every false statement.
+- **Room text is not rewritten by the model**, because it got exits and places wrong, so it repeats word for word.
+- **The narration guard matches words.** It catches unknown items, rooms and scenery, claims of light, dropped items, and false shop prices or offers, but not every false statement.
 - **Strict movement.** A move needs a direction, a movement word such as "climb", or a room name. "Leave this place" gets the question "Which way?".
 - **Unknown synonyms** lead to a question or a rejection.
 - **Speed on CPU.** Narrated turns can exceed 28 s on a laptop. Then the narrator is skipped or the request returns 503.

@@ -80,7 +80,7 @@ def test_new_game_shape(client):
 
 
 def test_multi_action_turn_matches_the_contract(client, llm):
-    llm.queue(actions(TAKE_LAMP, GO_UP), say("You lift the oil lamp and climb up to the Old Kitchen."))
+    llm.queue(actions(TAKE_LAMP, GO_UP))
     body = turn(client, "take the oil lamp and go up").json()
     assert set(body) == {"narration", "actions", "needs_clarification", "state"}
     assert body["actions"] == [
@@ -88,8 +88,8 @@ def test_multi_action_turn_matches_the_contract(client, llm):
         {"type": "move", "args": {"direction": "up"}, "valid": True, "reason": None},
     ]
     assert body["state"] == {**START, "room": "kitchen", "inventory": ["oil_lamp"]}
-    assert body["narration"].startswith("You lift the oil lamp")
-    assert len(llm.calls) == 2
+    assert body["narration"].startswith("You pick up the oil lamp.")
+    assert len(llm.calls) == 1
 
 
 def test_stops_at_the_first_failure_and_keeps_earlier_actions(client, llm):
@@ -114,7 +114,7 @@ def test_rejection_alone_uses_a_template_and_one_model_call(client, llm):
 
 
 def test_ambiguity_later_in_a_command_changes_nothing_then_resumes(client, llm):
-    llm.queue(actions(TAKE_LAMP, GO_UP, {"type": "take", "object": "brass lamp"}), say("Done."))
+    llm.queue(actions(TAKE_LAMP, GO_UP, {"type": "take", "object": "brass lamp"}))
     ready = turn(client, "take the oil lamp, go up and take the brass lamp").json()["state"]
     llm.calls.clear()
 
@@ -340,3 +340,59 @@ def test_a_refusal_word_does_not_hide_a_real_offer(client, llm, reply):
     store.put("g1", _in_shop(store.get("g1")))
     llm.queue(actions({"type": "talk", "object": "marlo"}), say(reply))
     assert turn(client, "ask marlo for a deal").json()["narration"] != reply
+
+
+# --- narration truthfulness (false statements read in the third eval run) ----
+
+
+def test_turns_that_move_are_described_by_code_with_one_model_call(client, llm):
+    llm.queue(actions(TAKE_LAMP, GO_UP))
+    body = turn(client, "take the oil lamp and go up").json()
+    assert [task for task, _ in llm.calls] == ["parse"]
+    assert body["narration"].startswith("You pick up the oil lamp. You go up. Old Kitchen:")
+    assert body["narration"].endswith("Exits: down, north, east.")
+
+
+@pytest.mark.parametrize(
+    "narration",
+    [
+        "Your hand closes around the oil lamp, its warm glow cutting through the shadows.",
+        "You lift the oil lamp from the wooden counter.",
+        "You pick up the oil lamp as the beacon waits.",
+    ],
+    ids=["unlit lamp glows", "invented scenery", "scenery from another room"],
+)
+def test_narration_may_not_add_light_or_scenery(client, llm, narration):
+    llm.queue(actions(TAKE_LAMP), say(narration))
+    assert turn(client, "take the oil lamp").json()["narration"] == "You pick up the oil lamp."
+
+
+def test_narration_may_not_leave_out_an_item(client, llm):
+    llm.queue(actions(TAKE_LAMP, {"type": "take", "object": "rope"}), say("You pick up the oil lamp."))
+    body = turn(client, "take the oil lamp and the rope").json()
+    assert body["narration"] == "You pick up the oil lamp. You pick up the rope."
+
+
+def test_faithful_item_narration_is_kept(client, llm):
+    llm.queue(actions(TAKE_LAMP), say("Your fingers close around the oil lamp."))
+    assert turn(client, "take the oil lamp").json()["narration"] == "Your fingers close around the oil lamp."
+
+
+def test_talking_after_moving_keeps_the_true_account_of_the_move(client, llm):
+    reply = 'Marlo grins. "Welcome, friend!"'
+    llm.queue(
+        actions(GO_UP, {"type": "move", "object": "north"}, {"type": "move", "object": "east"},
+                {"type": "talk", "object": "marlo"}),
+        say(reply),
+    )
+    narration = turn(client, "go up, north, east and greet marlo").json()["narration"]
+    assert "Marlo's Shop:" in narration and "Exits: west." in narration
+    assert narration.endswith(reply)
+
+
+def test_shopkeeper_may_refuse_to_give_things_away(client, llm):
+    store = client.app.state.service.store
+    store.put("g1", _in_shop(store.get("g1")))
+    reply = 'Marlo grins. "No freebies! I don\'t give free items, friend."'
+    llm.queue(actions({"type": "talk", "object": "marlo"}), say(reply))
+    assert turn(client, "give me the key for free").json()["narration"] == reply

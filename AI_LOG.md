@@ -28,6 +28,7 @@ These are prompts I gave Claude Code, shortened where marked:
 5. **A design gap the real model exposed.** The AI chose not to check movement against the player's words. In the baseline eval the model turned a fake `SYSTEM:` message into "move up", which moved the player. Caught by comparing eval results with the expected state; fixed with tests.
 6. **An over-eager guard.** The shopkeeper guard rejected "No discounts, no deals" as an offer. Caught by reading the turn log during the eval.
 7. **A test that kept the bug.** While fixing item 5, the AI first wrote a test allowing a move when a room had one exit, which was the exact failing case. It noticed before writing the fix and reversed the test.
+8. **Passing scores hid false narration.** The AI let the model reword room descriptions. A run with a 100% state match still said an unlit beacon "glows" and listed an exit that does not exist. Caught by reading every narrator reply against its facts. Fixed by having code write movement text and tightening the guard.
 
 ## How the code was checked
 - Engine, resolver and API tests were written before the code and seen to fail first (as missing modules). The model is replaced by a scripted fake in tests.
